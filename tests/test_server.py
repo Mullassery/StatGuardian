@@ -123,3 +123,51 @@ def test_validate_uses_pandas_dataframe():
     response = client.post("/validate", json={"entity": {"attributes": {"amount": 10}}})
     assert response.status_code == 200, response.text
     assert seen["type"] is pd.DataFrame
+
+
+class _ReportWithViolations:
+    """Shape of the real engine report: passed is False only on blocking."""
+
+    passed = True
+    health_score = 0.9
+
+    def __init__(self, severity):
+        self.violations = [
+            {"column": "segment", "check": "enum", "message": "1 value(s) not in allowed set", "severity": severity},
+            {"column": "segment", "check": "enum_check", "message": "1 value(s) not in allowed set", "severity": severity},
+        ]
+
+    def summary(self):
+        return "PASS"
+
+
+def _violations_app(severity):
+    return _server.create_app(
+        contract=object(), execute_fn=lambda _c, _df: _ReportWithViolations(severity)
+    )
+
+
+def test_strict_gate_fails_on_error_severity_violation():
+    """An out-of-contract enum value must not pass the default (strict) gate."""
+    body = TestClient(_violations_app("Error")).post(
+        "/validate", json={"entity": {"attributes": {"segment": "Bogus"}}}
+    ).json()
+    assert body["passed"] is False
+    assert body["issues"] == ["error: segment: 1 value(s) not in allowed set"]
+    assert body["quality_score"] == 0.9
+
+
+def test_non_strict_gate_passes_errors_but_still_reports_them():
+    body = TestClient(_violations_app("Error")).post(
+        "/validate", json={"entity": {"attributes": {"segment": "Bogus"}}, "strict": False}
+    ).json()
+    assert body["passed"] is True
+    assert body["issues"] == ["error: segment: 1 value(s) not in allowed set"]
+
+
+def test_warnings_never_fail_but_are_reported():
+    body = TestClient(_violations_app("Warning")).post(
+        "/validate", json={"entity": {"attributes": {"segment": "Bogus"}}}
+    ).json()
+    assert body["passed"] is True
+    assert body["issues"] == ["warning: segment: 1 value(s) not in allowed set"]

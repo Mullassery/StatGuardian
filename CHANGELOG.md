@@ -10,6 +10,15 @@ actual commit messages and diffs, not invented.
 
 ## [Unreleased]
 
+## [2.8.2] - 2026-12-07
+
+### Fixed
+- HTTP `/validate` returned `passed: true` with no issues when a row broke an
+  `error`-severity check (for example an enum), because it only mirrored the
+  engine's blocking-only `passed`. It now honours `strict` (default `true`:
+  error, critical and blocking violations fail the row), always lists every
+  violation in `issues`, and reports `health_score` as `quality_score`.
+
 ### Fixed
 - Add `pandas` (and `narwhals`) to the `api` extra so the HTTP `/validate`
   service works on a clean `statguardian[api]` install. Verified in a clean

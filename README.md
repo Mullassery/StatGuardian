@@ -70,7 +70,7 @@ StatGuardian is in active development. Core features (schema validation, quality
 pip install statguardian
 ```
 
-> **Platform note (2.8.1):** PyPI publishes a macOS arm64 wheel plus an sdist.
+> **Platform note (2.8.2):** PyPI publishes a macOS arm64 wheel plus an sdist.
 > On Linux x86_64, Windows, or macOS Intel, build from source (below) until
 > wheels are published for those platforms. See [Install](docs/INSTALL.md).
 
@@ -164,9 +164,17 @@ pip install "statguardian[api]"
 statguardian serve --contract orders.sg --host 127.0.0.1 --port 8000
 ```
 
-`POST /validate` accepts `{"entity": {"attributes": {...}}}` and returns
+`POST /validate` accepts `{"entity": {"attributes": {...}}, "strict": true}` and returns
 `passed`, `quality_score`, `issues`, and `schema_version` for PyReverseETL's
-`StatGuardianClient`. `/detect-changes` runs the real schema-evolution diff and reports added/removed/retyped columns with severities.
+`StatGuardianClient` and `pyreverseetl execute-activation --statguardian-url`.
+
+- `strict` (default `true`) fails the row on any `error`, `critical` or `blocking`
+  violation. This is the gate you want in front of an activation: an out-of-contract
+  enum value never reaches the CRM. `strict: false` fails only on blocking
+  violations, which matches `ValidationReport.passed`.
+- `issues` always lists every violation as `"<severity>: <column>: <message>"`,
+  including warnings and anything that did not fail the gate.
+- `quality_score` is the report's `health_score` (0.0 to 1.0). `/detect-changes` runs the real schema-evolution diff and reports added/removed/retyped columns with severities.
 See [`deploy/README.md`](deploy/README.md) for a Docker Compose deployment.
 
 ## Integrations

@@ -41,6 +41,14 @@ class DetectChangesPayload(BaseModel):
     retyped_severity: str = "warning"
 
 
+def _dedupe(items) -> list[str]:
+    """Keep order; the engine can report one finding under two check names."""
+    seen: dict[str, None] = {}
+    for item in items:
+        seen.setdefault(item, None)
+    return list(seen)
+
+
 def _load_contract(path: str):
     from statguardian import DataContract
 
@@ -85,12 +93,35 @@ def create_app(
         except Exception as exc:  # surface a real validation/engine error
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        passed = bool(getattr(report, "passed", False))
-        summary = getattr(report, "summary", lambda: "")()
+        engine_passed = bool(getattr(report, "passed", False))
+        violations = getattr(report, "violations", None) or []
+        if callable(violations):  # the Rust ValidationReport exposes a method
+            violations = violations()
+        violations = list(violations or [])
+        # The engine's `passed` only fails on *blocking* violations. A gate in
+        # front of an activation (PyReverseETL, a CRM write) must not let an
+        # out-of-contract value through just because the contract author did
+        # not mark the check blocking, so `strict` (the default, and what
+        # PyReverseETL sends) also fails on error-severity violations.
+        failing = {"blocking", "critical", "error"} if payload.strict else {"blocking", "critical"}
+        passed = engine_passed and not any(
+            str(v.get("severity", "")).lower() in failing for v in violations
+        )
+        issues = _dedupe(
+            f"{str(v.get('severity', 'error')).lower()}: {v.get('column') or '<row>'}: {v.get('message', '')}"
+            for v in violations
+        )
+        if not passed and not issues:
+            summary = getattr(report, "summary", lambda: "")()
+            issues = [str(summary or "validation failed")]
+        health = getattr(report, "health_score", None)
+        if callable(health):
+            health = health()
+        quality_score = float(health) if isinstance(health, (int, float)) else (1.0 if passed else 0.0)
         return ValidateResponse(
             passed=passed,
-            quality_score=1.0 if passed else 0.0,
-            issues=[] if passed else [str(summary or "validation failed")],
+            quality_score=quality_score,
+            issues=issues,
             schema_version=schema_version,
         )
 
