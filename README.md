@@ -180,6 +180,35 @@ StatGuardian validates consent metadata; it never decides consent. See
 [Contract DSL → consent](docs/contract-dsl.md#consent-optional). Batch validation (`execute`,
 the CLI and `/validate`) runs these checks; streaming validation does not yet.
 
+## Privacy declarations
+
+With `pip install "statguardian[privacy]"`, StatGuardian checks data and data-subject
+requests against the `privacy/processing.yaml` declarations the stack's repositories
+ship ([PyPrivacyCore](https://github.com/Mullassery/PyPrivacyCore) format).
+
+```bash
+# Columns whose personal-data category the activity does not declare
+statguardian privacy columns --declarations privacy/ \
+  --activity pch_profile_unification --data export.csv
+
+# Declared systems PyDSR cannot reach, and requests that leave one out
+statguardian privacy dsr-coverage --declarations decl/ \
+  --connectors connectors.json --registry-only PyReverseETL \
+  --store pydsr.db --subject-category customers
+```
+
+| Finding | Meaning |
+| --- | --- |
+| `privacy.category_undeclared` | A column classifies as a category the activity does not declare |
+| `privacy.special_category_undeclared` | The same, for special-category data (health, biometric, ...) |
+| `dsr.system_unreachable` | A declared repository has no PyDSR connector and does not read the erasure registry |
+| `dsr.request_missing_systems` | A PyDSR request does not include every declared system |
+
+Both commands print JSON and exit `1` when there is a finding. Column classification is
+by name only. It finds a `diagnosis` column, not health data hidden in a `notes` column.
+The checks compare data and requests with the declarations. They do not decide whether
+the processing is lawful.
+
 ## HTTP service
 
 ```bash

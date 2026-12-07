@@ -127,7 +127,10 @@ def create_app(
 
     @app.post("/detect-changes")
     def detect_changes(payload: DetectChangesPayload) -> dict[str, Any]:
-        from statguardian._evolution import detect_schema_changes, schema_evolution_report
+        from statguardian._evolution import (
+            detect_schema_changes,
+            schema_evolution_report,
+        )
 
         allowed = {"info", "warning", "error"}
         for name, value in (

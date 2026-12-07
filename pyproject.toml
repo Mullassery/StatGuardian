@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name            = "statguardian"
-version         = "2.9.0"
+version         = "2.10.0"
 license         = "Apache-2.0"
 description     = "Rust-native data quality engine with a declarative contract DSL: schema validation, drift detection, and anomaly detection for Pandas and Polars."
 authors         = [{ name = "Georgi Mammen Mullassery", email = "mullassery@gmail.com" }]
@@ -121,6 +121,13 @@ dependencies    = [
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
+    "pyprivacycore[yaml]>=0.1.1",
+    "pydsr>=0.1.1",
+]
+# Checks against PyPrivacyCore declarations and PyDSR requests
+privacy = [
+    "pyprivacycore[yaml]>=0.1.1",
+    "pydsr>=0.1.1",
 ]
 api = [
     "fastapi>=0.110",

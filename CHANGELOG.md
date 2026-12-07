@@ -10,6 +10,22 @@ actual commit messages and diffs, not invented.
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-07
+
+### Added
+- `statguardian privacy columns`: classifies a dataset's columns with PyPrivacyCore and
+  reports personal-data categories (and special-category data) the declared processing
+  activity does not cover.
+- `statguardian privacy dsr-coverage`: reports declared systems PyDSR cannot reach (no
+  connector and not reading the erasure registry) and PyDSR requests that leave out a
+  declared system.
+- `statguardian[privacy]` extra (pyprivacycore, pydsr).
+
+### Fixed
+- CI: `cargo audit` had failed since before 2.9.0. serde_json 1.0.157, url 2.5.9, zstd
+  0.13.6 / zstd-safe 7.4.2 / zstd-sys 2.2.0, and rusqlite 0.43 (libsqlite3-sys 0.39).
+- CI: ruff import order in `server.py`.
+
 ## [2.9.0] - 2026-12-07
 
 ### Added

@@ -153,6 +153,34 @@ def main() -> None:
     dbt_validate.add_argument("--fail-on-warning", action="store_true",
                                help="Exit non-zero if any violation found, not just contract failures")
 
+    # statguardian privacy
+    privacy = sub.add_parser(
+        "privacy",
+        help="Check data and DSR coverage against PyPrivacyCore declarations",
+        description="Compare datasets and PyDSR requests with privacy/processing.yaml "
+                    "declarations. Needs statguardian[privacy].",
+    )
+    privacy_sub = privacy.add_subparsers(dest="privacy_command")
+    columns = privacy_sub.add_parser(
+        "columns", help="flag columns whose personal-data category the activity does not declare"
+    )
+    columns.add_argument("--declarations", action="append", required=True, metavar="PATH",
+                         help="declaration file or directory (repeatable)")
+    columns.add_argument("--activity", required=True, help="processing activity id the data feeds")
+    source = columns.add_mutually_exclusive_group(required=True)
+    source.add_argument("--data", metavar="PATH", help="CSV, JSON lines or Parquet file")
+    source.add_argument("--columns", help="comma-separated column names")
+    coverage = privacy_sub.add_parser(
+        "dsr-coverage", help="check that PyDSR reaches every declared system"
+    )
+    coverage.add_argument("--declarations", action="append", required=True, metavar="PATH",
+                          help="declaration file or directory (repeatable)")
+    coverage.add_argument("--connectors", metavar="PATH", help="PyDSR connectors.json")
+    coverage.add_argument("--registry-only", action="append", default=[], metavar="SYSTEM",
+                          help="a system that reads the erasure registry instead of receiving tasks")
+    coverage.add_argument("--store", metavar="PATH", help="PyDSR request store; every request must list every declared system")
+    coverage.add_argument("--subject-category", help="only activities for this data-subject category")
+
     args = parser.parse_args()
 
     if args.command == "check":
@@ -173,6 +201,8 @@ def main() -> None:
         _cmd_validate(args)
     elif args.command == "stream":
         _cmd_stream(args)
+    elif args.command == "privacy":
+        _cmd_privacy(args, privacy)
     elif args.command == "dbt":
         if args.dbt_command == "validate":
             from statguardian._dbt import cmd_dbt_validate
@@ -183,6 +213,41 @@ def main() -> None:
     else:
         parser.print_help()
         sys.exit(1)
+
+
+def _cmd_privacy(args, parser) -> None:
+    import json
+
+    from . import privacy
+
+    try:
+        if args.privacy_command == "columns":
+            cols = (
+                [c.strip() for c in args.columns.split(",") if c.strip()]
+                if args.columns
+                else privacy.read_columns(args.data)
+            )
+            report = privacy.check_columns(cols, args.declarations, args.activity)
+        elif args.privacy_command == "dsr-coverage":
+            connectors = None
+            if args.connectors:
+                with open(args.connectors, encoding="utf-8") as handle:
+                    connectors = json.load(handle)
+            report = privacy.check_dsr_coverage(
+                args.declarations,
+                connectors=connectors,
+                registry_only=args.registry_only,
+                store=args.store,
+                subject_category=args.subject_category,
+            )
+        else:
+            parser.print_help()
+            sys.exit(1)
+    except (RuntimeError, ValueError, OSError) as exc:
+        print(f"✗ Error: {exc}", file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps(report.to_dict(), indent=2))
+    sys.exit(0 if report.passed else 1)
 
 
 def _cmd_check(args) -> None:
