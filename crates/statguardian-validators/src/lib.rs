@@ -1,6 +1,8 @@
+pub mod consent;
 pub mod rules;
 pub mod schema;
 
+pub use consent::ConsentValidator;
 pub use rules::RuleEngine;
 pub use schema::SchemaValidator;
 

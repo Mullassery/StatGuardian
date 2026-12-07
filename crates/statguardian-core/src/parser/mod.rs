@@ -71,6 +71,7 @@ fn parse_dataset(pair: pest::iterators::Pair<Rule>) -> CoreResult<DataContract> 
                 Rule::stats_section => contract.stats_rules = parse_stats(inner)?,
                 Rule::anomaly_section => contract.anomaly_rules = parse_anomalies(inner)?,
                 Rule::stream_section => contract.stream_config = Some(parse_stream(inner)?),
+                Rule::consent_section => contract.consent = Some(parse_consent(inner)?),
                 _ => {}
             }
         }
@@ -132,7 +133,9 @@ fn parse_constraint(pair: pest::iterators::Pair<Rule>) -> CoreResult<Constraint>
         Rule::coerce_constraint => Constraint::Coerce,
         Rule::regex_constraint => {
             let s = inner.into_inner().next().unwrap().as_str();
-            Constraint::Regex { pattern: unquote(s) }
+            Constraint::Regex {
+                pattern: unquote(s),
+            }
         }
         Rule::between_constraint => {
             let mut nums = inner.into_inner();
@@ -439,6 +442,70 @@ fn parse_stream(pair: pest::iterators::Pair<Rule>) -> CoreResult<StreamConfig> {
     Ok(cfg)
 }
 
+// ── Consent ───────────────────────────────────────────────────────────────────
+
+fn parse_consent(pair: pest::iterators::Pair<Rule>) -> CoreResult<ConsentRule> {
+    let mut column = None;
+    let mut purpose_column = None;
+    let mut order_by = None;
+    let mut checks = Vec::new();
+    for item in pair.into_inner() {
+        match item.as_rule() {
+            Rule::consent_option => {
+                let mut parts = item.into_inner();
+                let key = parts.next().unwrap().as_str();
+                let value = unquote(parts.next().unwrap().as_str());
+                match key {
+                    "column" => column = Some(value),
+                    "purpose_column" => purpose_column = Some(value),
+                    _ => order_by = Some(value),
+                }
+            }
+            Rule::consent_check => {
+                let mut severity = Severity::Error;
+                let mut name = "";
+                for part in item.into_inner() {
+                    match part.as_rule() {
+                        Rule::severity_prefix => severity = parse_severity(part)?,
+                        _ => name = part.as_str(),
+                    }
+                }
+                let check = match name {
+                    "required" => ConsentCheck::Required,
+                    "valid_record" => ConsentCheck::ValidRecord,
+                    "monotonic_revision" => ConsentCheck::MonotonicRevision,
+                    _ => ConsentCheck::PurposeGranted,
+                };
+                checks.push((check, severity));
+            }
+            _ => {}
+        }
+    }
+    let column = column.ok_or_else(|| CoreError::Compile {
+        message: "consent section needs column = \"<column>\"".to_string(),
+    })?;
+    if checks
+        .iter()
+        .any(|(c, _)| *c == ConsentCheck::PurposeGranted)
+        && purpose_column.is_none()
+    {
+        return Err(CoreError::Compile {
+            message: "consent check purpose_granted needs purpose_column".to_string(),
+        });
+    }
+    if checks.is_empty() {
+        return Err(CoreError::Compile {
+            message: "consent section lists no checks".to_string(),
+        });
+    }
+    Ok(ConsentRule {
+        column,
+        purpose_column,
+        order_by,
+        checks,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -587,7 +654,10 @@ dataset orders {
     fn test_anomaly_named_arg_is_unquoted() {
         let contracts = parse(SAMPLE_DSL).unwrap();
         let outlier_rule = &contracts[0].anomaly_rules[0];
-        assert_eq!(outlier_rule.args.get("method").map(String::as_str), Some("iqr"));
+        assert_eq!(
+            outlier_rule.args.get("method").map(String::as_str),
+            Some("iqr")
+        );
     }
 
     #[test]
@@ -609,5 +679,44 @@ dataset events {
         assert_eq!(stream.window.as_deref(), Some("5m"));
         assert_eq!(stream.watermark.as_deref(), Some("30s"));
         assert_eq!(stream.emit.as_deref(), Some("on_watermark"));
+    }
+
+    #[test]
+    fn test_consent_section() {
+        let dsl = r#"
+dataset events {
+    schema { event_id: string, not_null }
+    consent {
+        column = "consent"
+        purpose_column = "purpose"
+        order_by = "event_time"
+        @blocking: required
+        valid_record
+        @warning: monotonic_revision
+        purpose_granted
+    }
+}
+"#;
+        let contract = &parse(dsl).unwrap()[0];
+        let consent = contract.consent.as_ref().unwrap();
+        assert_eq!(consent.column, "consent");
+        assert_eq!(consent.purpose_column.as_deref(), Some("purpose"));
+        assert_eq!(consent.order_by.as_deref(), Some("event_time"));
+        assert_eq!(
+            consent.checks,
+            vec![
+                (ConsentCheck::Required, Severity::Blocking),
+                (ConsentCheck::ValidRecord, Severity::Error),
+                (ConsentCheck::MonotonicRevision, Severity::Warning),
+                (ConsentCheck::PurposeGranted, Severity::Error),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_consent_section_requires_column_and_purpose_column() {
+        assert!(parse("dataset d { consent { required } }").is_err());
+        assert!(parse("dataset d { consent { column = \"c\" purpose_granted } }").is_err());
+        assert!(parse("dataset d { consent { column = \"c\" } }").is_err());
     }
 }

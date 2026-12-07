@@ -106,6 +106,37 @@ stream {
 Streaming configuration is used by StreamGuard; see
 [StreamGuard](STREAMGUARD.md).
 
+## `consent` (optional)
+
+Validates `consent.v1` records (the shared contract defined by
+[pyconsent](https://github.com/Mullassery/PyConsent)) carried in a JSON string column.
+StatGuardian checks the records as data moves between repos. It does not decide consent
+and does not replace the CMP.
+
+```
+consent {
+    column = "consent"            // JSON consent.v1 record per row (required)
+    purpose_column = "purpose"    // purpose each row is processed for
+    order_by = "event_time"       // row order for monotonic_revision
+    @blocking: required
+    @blocking: valid_record
+    @error:    monotonic_revision
+    @blocking: purpose_granted
+}
+```
+
+| Check | Fails a row when |
+| --- | --- |
+| `required` | The consent value is null. Missing consent is never read as consent |
+| `valid_record` | The record is not a strictly valid `consent.v1` record: unknown fields or purposes, an unsupported `schema`, a revision below 1, timestamps without a timezone, `withdrawn` without `withdrawn_at`, `active` with `withdrawn_at`, `expires_at` not after `effective_at` |
+| `monotonic_revision` | A subject's `consent_revision` goes down in `order_by` order (or row order), meaning a stale record follows a newer one |
+| `purpose_granted` | The row's purpose is not granted at validation time: no record, an invalid record, withdrawn, expired, invalidated, not yet effective, denied, not collected, or an unknown purpose. The message counts rows per reason |
+
+Checks without a severity prefix are `error`. A missing `column` or `purpose_column` is a
+blocking violation. `purpose_granted` needs `purpose_column`. Record rules match pyconsent's
+validator; a test runs pyconsent's conformance vectors against them. Vendor, destination and
+legal-basis decisions belong to the enforcing repo (`pyconsent.evaluate`), not to this check.
+
 ## Validate a contract and data
 
 ```bash

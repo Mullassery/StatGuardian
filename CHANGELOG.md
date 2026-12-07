@@ -10,6 +10,14 @@ actual commit messages and diffs, not invented.
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-07
+
+### Added
+- `consent { ... }` contract section: `required`, `valid_record`, `monotonic_revision`
+  and `purpose_granted` checks over `consent.v1` records in a JSON column. Record rules
+  match pyconsent's validator and are tested against its conformance vectors. Batch
+  validation only; streaming validation does not run them yet.
+
 ## [2.8.2] - 2026-12-07
 
 ### Fixed

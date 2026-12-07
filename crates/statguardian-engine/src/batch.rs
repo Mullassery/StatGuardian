@@ -8,7 +8,7 @@ use statguardian_core::compiler::optimizer::Optimizer;
 use statguardian_core::DataContract;
 use statguardian_metrics::report::ValidationReport;
 use statguardian_stats::{DriftEngine, Profiler};
-use statguardian_validators::{RuleEngine, SchemaValidator, Violation};
+use statguardian_validators::{ConsentValidator, RuleEngine, SchemaValidator, Violation};
 
 pub struct BatchExecutor;
 
@@ -25,6 +25,11 @@ impl BatchExecutor {
         let rule_violations = RuleEngine::evaluate(df, &contract.quality_rules);
         let cross_col_violations =
             RuleEngine::evaluate_cross_column(df, &contract.cross_column_rules);
+        let consent_violations = contract
+            .consent
+            .as_ref()
+            .map(|rule| ConsentValidator::validate(df, rule))
+            .unwrap_or_default();
 
         let dag_violations: Vec<Violation> = {
             let groups = Optimizer::group_by_column(dag);
@@ -52,6 +57,7 @@ impl BatchExecutor {
             .into_iter()
             .chain(rule_violations)
             .chain(cross_col_violations)
+            .chain(consent_violations)
             .chain(dag_violations)
             .collect();
         all_violations.sort_by(|a, b| a.column.cmp(&b.column).then(a.check.cmp(&b.check)));
@@ -64,7 +70,12 @@ impl BatchExecutor {
 
         let profile = Profiler::profile(df);
         let duration_ms = t0.elapsed().as_millis() as u64;
-        let total_checks = dag.node_count() + contract.quality_rules.len();
+        let total_checks = dag.node_count()
+            + contract.quality_rules.len()
+            + contract
+                .consent
+                .as_ref()
+                .map_or(0, |rule| rule.checks.len());
 
         ValidationReport::new(
             &contract.name,

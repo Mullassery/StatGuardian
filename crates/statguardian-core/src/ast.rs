@@ -253,6 +253,49 @@ pub struct StreamConfig {
     pub emit: Option<String>,
 }
 
+// ── Consent contract ──────────────────────────────────────────────────────────
+
+/// A check on the `consent.v1` records carried in one column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConsentCheck {
+    /// Every row carries a consent record; a missing one is never read as consent.
+    Required,
+    /// Each record is a valid `consent.v1` object (strict: unknown fields,
+    /// unknown purposes, bad timestamps, withdrawn without `withdrawn_at`).
+    ValidRecord,
+    /// Per subject, `consent_revision` never decreases in row order (or in
+    /// `order_by` order when set).
+    MonotonicRevision,
+    /// The row's declared purpose is granted by an active, unexpired record.
+    /// Rows whose consent is missing, invalid, denied or unknown fail.
+    PurposeGranted,
+}
+
+impl ConsentCheck {
+    pub fn name(&self) -> &'static str {
+        match self {
+            ConsentCheck::Required => "consent_required",
+            ConsentCheck::ValidRecord => "consent_valid_record",
+            ConsentCheck::MonotonicRevision => "consent_monotonic_revision",
+            ConsentCheck::PurposeGranted => "consent_purpose_granted",
+        }
+    }
+}
+
+/// `consent { ... }` section: validates consent metadata moving between
+/// repos. StatGuardian checks the records; it never decides consent.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConsentRule {
+    /// Column holding the `consent.v1` record as a JSON string.
+    pub column: String,
+    /// Column naming the purpose each row is processed for.
+    pub purpose_column: Option<String>,
+    /// Column that orders rows for the monotonic-revision check.
+    pub order_by: Option<String>,
+    pub checks: Vec<(ConsentCheck, Severity)>,
+}
+
 // ── Top-level contract ────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -264,6 +307,8 @@ pub struct DataContract {
     pub stats_rules: Vec<StatsRule>,
     pub anomaly_rules: Vec<AnomalyRule>,
     pub stream_config: Option<StreamConfig>,
+    #[serde(default)]
+    pub consent: Option<ConsentRule>,
 }
 
 impl DataContract {
@@ -276,6 +321,7 @@ impl DataContract {
             stats_rules: Vec::new(),
             anomaly_rules: Vec::new(),
             stream_config: None,
+            consent: None,
         }
     }
 

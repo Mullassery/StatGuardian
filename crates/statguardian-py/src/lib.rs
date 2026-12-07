@@ -92,7 +92,9 @@ impl PyDataContract {
     #[staticmethod]
     fn from_dsl(dsl: &str) -> PyResult<Self> {
         if let Err(msg) = validate_dsl_safety(dsl) {
-            return Err(PyValueError::new_err(format!("DSL validation error: {msg}")));
+            return Err(PyValueError::new_err(format!(
+                "DSL validation error: {msg}"
+            )));
         }
         let pairs = parse_and_compile(dsl)
             .map_err(|e| PyValueError::new_err(format!("DSL parse error: {e}")))?;

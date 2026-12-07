@@ -157,6 +157,29 @@ contract = statguardian.DataContract.from_file("contracts/orders.sg")
 report = statguardian.execute(contract, pd.read_parquet("orders.parquet"))
 ```
 
+## Consent contracts
+
+A `consent { ... }` section validates the `consent.v1` records that travel with events,
+profiles and activation rows between MarTech repos. It catches four problems:
+- a missing record
+- a malformed record
+- a stale revision that follows a newer one
+- a row processed for a purpose its record does not grant
+
+```
+consent {
+    column = "consent"
+    purpose_column = "purpose"
+    @blocking: required
+    @blocking: valid_record
+    @blocking: purpose_granted
+}
+```
+
+StatGuardian validates consent metadata; it never decides consent. See
+[Contract DSL → consent](docs/contract-dsl.md#consent-optional). Batch validation (`execute`,
+the CLI and `/validate`) runs these checks; streaming validation does not yet.
+
 ## HTTP service
 
 ```bash

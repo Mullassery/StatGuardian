@@ -29,6 +29,7 @@ section = {
   | stats_section
   | anomaly_section
   | stream_section
+  | consent_section
 }
 
 // ── Schema ────────────────────────────────────────────────────────────────────
@@ -171,3 +172,25 @@ stream_option = {
 stream_window     = { "window=" ~ string_literal }
 stream_watermark  = { "watermark=" ~ string_literal }
 stream_emit       = { "emit=" ~ string_literal }
+
+// ── Consent contract ──────────────────────────────────────────────────────────
+//   consent {
+//       column = "consent"
+//       purpose_column = "purpose"
+//       order_by = "event_time"
+//       @blocking: required
+//       valid_record
+//       monotonic_revision
+//       @error: purpose_granted
+//   }
+
+consent_section = {
+    "consent" ~ "{"
+        ~ (consent_option | consent_check)*
+    ~ "}"
+}
+
+consent_option = { consent_option_key ~ "=" ~ string_literal }
+consent_option_key = { "column" | "purpose_column" | "order_by" }
+consent_check = { severity_prefix? ~ consent_check_name }
+consent_check_name = { "required" | "valid_record" | "monotonic_revision" | "purpose_granted" }
