@@ -3538,7 +3538,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "polars",
  "pyo3",
@@ -3554,7 +3554,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-core"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3569,7 +3569,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-engine"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "anyhow",
  "log",
@@ -3600,7 +3600,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-io"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "anyhow",
  "futures",
@@ -3616,7 +3616,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-lineage"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3631,7 +3631,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-metrics"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "chrono",
  "serde",
@@ -3645,7 +3645,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-stats"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "polars",
  "rayon",
@@ -3657,7 +3657,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-stream"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "polars",
  "serde",
@@ -3672,7 +3672,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-validators"
-version = "2.9.0"
+version = "2.10.0"
 dependencies = [
  "chrono",
  "polars",
@@ -3809,7 +3809,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
