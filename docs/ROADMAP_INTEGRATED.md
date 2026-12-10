@@ -221,6 +221,6 @@ StatGuardian + PyStreamMCP + OpenAnchor execute optimized plan
 
 ## Notes
 
-- Statguardian v2.1 is production-ready as-is for traditional pipelines.
+- StatGuardian v2.1 is production-ready as-is for traditional pipelines.
 - v2.2 adds the "LLM quality" dimension that's unique in the market.
 - v3.0 unlocks the full synergy: quality + cost + latency all governed together.

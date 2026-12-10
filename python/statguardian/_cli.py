@@ -13,7 +13,7 @@ Supported file formats:
     Parquet, CSV, JSON, Avro, ORC, Arrow IPC, Delta Lake (_delta_log/), Iceberg (metadata/)
 
 For more information: statguardian --help
-Full documentation: https://github.com/Mullassery/statguardian/blob/main/docs/CLI.md
+Full documentation: https://github.com/Mullassery/StatGuardian/blob/main/docs/CLI.md
 """
 
 import argparse

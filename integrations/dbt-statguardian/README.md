@@ -28,7 +28,7 @@ warehouse tables, since dbt/Jinja has no way to invoke the StatGuard engine.
 
 ```yaml
 packages:
-  - git: "https://github.com/Mullassery/statguardian.git"
+  - git: "https://github.com/Mullassery/StatGuardian.git"
     subdirectory: "integrations/dbt-statguardian"
     revision: main
 ```

@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
-# Statguardian installer — detects pip or uv and installs the package.
+# StatGuardian installer — detects pip or uv and installs the package.
 #
 # Usage:
-#   curl -sSfL https://raw.githubusercontent.com/Mullassery/statguardian/main/install.sh | sh
+#   curl -sSfL https://raw.githubusercontent.com/Mullassery/StatGuardian/main/install.sh | sh
 
 set -e
 
@@ -28,5 +28,5 @@ else
 fi
 
 echo ""
-echo "Statguardian installed. Verify with:"
+echo "StatGuardian installed. Verify with:"
 echo '  python -c "import statguard; print(statguard.__version__)"'

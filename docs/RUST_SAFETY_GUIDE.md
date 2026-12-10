@@ -1,4 +1,4 @@
-# Statguardian Rust Safety Guide
+# StatGuardian Rust Safety Guide
 
 ## Running Security Audits
 

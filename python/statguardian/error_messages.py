@@ -1,4 +1,4 @@
-"""User-friendly error messages for Statguardian."""
+"""User-friendly error messages for StatGuardian."""
 from typing import Optional
 
 
@@ -26,7 +26,7 @@ class ValidationErrorMessage:
 # Contract DSL errors
 MISSING_DATASET_KEYWORD = ValidationErrorMessage(
     title="Invalid Contract: Missing 'dataset' Keyword",
-    message="Statguardian contracts must start with 'dataset name { ... }'",
+    message="StatGuardian contracts must start with 'dataset name { ... }'",
     suggestions=[
         "Add 'dataset your_table_name { ... }' to your contract",
         "Check spelling of 'dataset' keyword",

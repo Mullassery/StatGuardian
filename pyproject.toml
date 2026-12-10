@@ -204,13 +204,13 @@ all = [
 ]
 
 [project.urls]
-Homepage      = "https://github.com/Mullassery/statguardian"
-Repository    = "https://github.com/Mullassery/statguardian"
-Documentation = "https://github.com/Mullassery/statguardian#readme"
-"Bug Tracker" = "https://github.com/Mullassery/statguardian/issues"
-Changelog     = "https://github.com/Mullassery/statguardian/releases"
-"Source Code" = "https://github.com/Mullassery/statguardian/tree/main"
-Discussions   = "https://github.com/Mullassery/statguardian/discussions"
+Homepage      = "https://github.com/Mullassery/StatGuardian"
+Repository    = "https://github.com/Mullassery/StatGuardian"
+Documentation = "https://github.com/Mullassery/StatGuardian#readme"
+"Bug Tracker" = "https://github.com/Mullassery/StatGuardian/issues"
+Changelog     = "https://github.com/Mullassery/StatGuardian/releases"
+"Source Code" = "https://github.com/Mullassery/StatGuardian/tree/main"
+Discussions   = "https://github.com/Mullassery/StatGuardian/discussions"
 
 [project.scripts]
 statguardian = "statguardian._cli:main"

@@ -1,6 +1,6 @@
 # Production Readiness Assessment: statguardian
 
-**Repository:** /Users/georgimullassery/Desktop/Projects/statguardian
+**Repository:** https://github.com/Mullassery/StatGuardian
 **Assessment Date:** 2026-10-27T06:21:25Z
 **Assessment Type:** Read-only audit (no source code modifications)
 
