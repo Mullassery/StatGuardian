@@ -123,6 +123,12 @@ dev = [
     "pytest-cov>=4.0",
     "pyprivacycore[yaml]>=0.1.1",
     "pydsr>=0.1.1",
+    "pyconsent>=0.1.0",
+    "jsonschema>=4.17",
+]
+# `statguardian consent`: rows checked against consent.v1 records
+consent = [
+    "pyconsent>=0.1.0",
 ]
 # Checks against PyPrivacyCore declarations and PyDSR requests
 privacy = [
@@ -241,3 +247,7 @@ ignore = [
     "RUF002",
     "RUF003",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# PAIF messages are long multi-line %-format strings; f-strings would not read better.
+"python/statguardian/_paif_map.py" = ["UP031"]

@@ -61,15 +61,20 @@ def main() -> None:
     )
     validate.add_argument(
         "--format",
-        choices=["summary", "json", "prometheus"],
+        choices=["summary", "json", "prometheus", "paif"],
         default="summary",
-        help="Output format (default: summary). Use 'json' for parsing, 'prometheus' for scraping."
+        help="Output format (default: summary). 'json' for parsing, 'prometheus' for scraping, "
+             "'paif' for the family's Pipeline Assurance Interchange Format."
     )
     validate.add_argument(
         "--fail-on-warning",
         action="store_true",
-        help="Exit with code 1 if any violation found (default: only errors cause failure)"
+        help="Exit with code 1 if any violation found (default: only blocking violations cause failure)"
     )
+    from ._paif_cli import add_scope_args, add_validate_args
+
+    add_scope_args(validate)
+    add_validate_args(validate)
 
     # statguardian check
     check = sub.add_parser(
@@ -106,12 +111,14 @@ def main() -> None:
                         help="Handling for malformed/oversized lines (default: collect)")
     stream.add_argument("--collect-max", type=int, default=100, metavar="N",
                         help="Max malformed diagnostics retained when collecting (default: 100)")
-    stream.add_argument("--format", choices=["summary", "json", "prometheus"], default="summary",
-                        help="Output format (default: summary)")
+    stream.add_argument("--format", choices=["summary", "json", "prometheus", "paif"], default="summary",
+                        help="Output format (default: summary); 'paif' for PAIF")
     stream.add_argument("--fail-on-warning", action="store_true",
                         help="Exit with code 1 if any finding is present (default: only blocking)")
     stream.add_argument("--allow-raw-diagnostics", action="store_true",
                         help="Attach raw line previews to malformed diagnostics (off by default)")
+    add_scope_args(stream)
+    add_validate_args(stream)
 
     serve = sub.add_parser(
         "serve",
@@ -180,6 +187,13 @@ def main() -> None:
                           help="a system that reads the erasure registry instead of receiving tasks")
     coverage.add_argument("--store", metavar="PATH", help="PyDSR request store; every request must list every declared system")
     coverage.add_argument("--subject-category", help="only activities for this data-subject category")
+    for privacy_parser in (columns, coverage):
+        privacy_parser.add_argument("--format", choices=["json", "paif"], default="json")
+        add_scope_args(privacy_parser)
+
+    from ._paif_cli import add_parsers as _add_pipeline_parsers
+
+    _add_pipeline_parsers(sub)
 
     args = parser.parse_args()
 
@@ -203,6 +217,14 @@ def main() -> None:
         _cmd_stream(args)
     elif args.command == "privacy":
         _cmd_privacy(args, privacy)
+    elif args.command in ("scd2", "consent", "unify"):
+        from . import _paif_cli
+
+        try:
+            getattr(_paif_cli, "cmd_" + args.command)(args)
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"✗ Error: {exc}", file=sys.stderr)
+            sys.exit(2)
     elif args.command == "dbt":
         if args.dbt_command == "validate":
             from statguardian._dbt import cmd_dbt_validate
@@ -246,6 +268,10 @@ def _cmd_privacy(args, parser) -> None:
     except (RuntimeError, ValueError, OSError) as exc:
         print(f"✗ Error: {exc}", file=sys.stderr)
         sys.exit(2)
+    if args.format == "paif":
+        from ._paif_cli import cmd_privacy_paif
+
+        cmd_privacy_paif(args, report)
     print(json.dumps(report.to_dict(), indent=2))
     sys.exit(0 if report.passed else 1)
 
@@ -296,6 +322,15 @@ def _cmd_stream(args) -> None:
     for m in report.malformed():
         print(f"[malformed record {m['record']}: {m['kind']}] {m['reason']}", file=sys.stderr)
 
+    if args.format == "paif":
+        from ._paif_cli import run_paif_validate
+
+        try:
+            run_paif_validate(args, report, args.file, mode="streaming")
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"✗ Error: {exc}", file=sys.stderr)
+            sys.exit(2)
+
     try:
         if args.format == "json":
             print(report.to_json_pretty())
@@ -328,6 +363,14 @@ def _cmd_validate(args) -> None:
         print(f"✗ Error: {e}", file=sys.stderr)
         sys.exit(2)
 
+    if args.format == "paif":
+        from ._paif_cli import run_paif_validate
+
+        try:
+            run_paif_validate(args, report, args.file)
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"✗ Error: {exc}", file=sys.stderr)
+            sys.exit(2)
     if args.format == "json":
         print(report.to_json_pretty())
     elif args.format == "prometheus":

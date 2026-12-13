@@ -126,6 +126,34 @@ dataset users {
     }
 
     #[test]
+    fn test_blocking_rule_survives_dedup_with_schema_constraint() {
+        // `unique` (schema, error) and `@blocking: uniqueness` (quality) report
+        // the same (column, check). The blocking copy must win, so the report
+        // fails.
+        const BLOCKING: &str = r#"
+dataset payments {
+    schema {
+        payment_id: int, not_null, unique
+    }
+    quality {
+        @blocking: uniqueness(payment_id) == 1.0
+    }
+}
+"#;
+        let df = df!("payment_id" => &[1i64, 2, 3, 3]).unwrap();
+        let (contract, dag) = parse_and_compile(BLOCKING).unwrap().into_iter().next().unwrap();
+        let report = Engine::new(contract, dag).execute(&df, None);
+        let uniq: Vec<_> = report
+            .violations
+            .iter()
+            .filter(|v| v.column == "payment_id" && v.check == "uniqueness")
+            .collect();
+        assert_eq!(uniq.len(), 1, "deduplicated to one violation");
+        assert_eq!(uniq[0].severity, statguardian_core::ast::Severity::Blocking);
+        assert!(!report.passed, "a blocking violation must fail the report");
+    }
+
+    #[test]
     fn test_engine_passes_clean_data() {
         let df = df!(
             "id"      => &[1i64, 2, 3],

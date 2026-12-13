@@ -12,6 +12,15 @@ use statguardian_validators::{ConsentValidator, RuleEngine, SchemaValidator, Vio
 
 pub struct BatchExecutor;
 
+fn severity_rank(severity: &Severity) -> u8 {
+    match severity {
+        Severity::Info => 0,
+        Severity::Warning => 1,
+        Severity::Error => 2,
+        Severity::Blocking => 3,
+    }
+}
+
 impl BatchExecutor {
     pub fn execute(
         contract: &DataContract,
@@ -60,7 +69,17 @@ impl BatchExecutor {
             .chain(consent_violations)
             .chain(dag_violations)
             .collect();
-        all_violations.sort_by(|a, b| a.column.cmp(&b.column).then(a.check.cmp(&b.check)));
+        // Several validators can report the same (column, check), e.g. a schema
+        // `unique` constraint and an `@blocking: uniqueness(...)` quality rule.
+        // Keep the most severe copy: dedup_by keeps the first of each run, so
+        // sort severity descending within (column, check). Otherwise a
+        // blocking violation can be dropped and the report marked passed.
+        all_violations.sort_by(|a, b| {
+            a.column
+                .cmp(&b.column)
+                .then(a.check.cmp(&b.check))
+                .then(severity_rank(&b.severity).cmp(&severity_rank(&a.severity)))
+        });
         all_violations.dedup_by(|a, b| a.column == b.column && a.check == b.check);
 
         let drift_results = match reference {
