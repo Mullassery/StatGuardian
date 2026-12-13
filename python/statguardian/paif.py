@@ -330,16 +330,31 @@ class PaifDocument:
         return json.dumps(self.to_dict(), indent=2, sort_keys=True, default=str)
 
     def write(self, path: str | None) -> None:
-        """Write to ``path`` atomically, or to stdout when ``path`` is None/'-'."""
+        """Write to ``path`` atomically, or to stdout when ``path`` is None/'-'.
+
+        When ``PAIF_OUTPUT_DIR`` is set, a copy also goes there, named
+        ``<tool>-<generated_at>-<span_id>.paif.json``. That directory is the
+        family's inbox: tools that run at different times (CI, schedules,
+        by hand) drop their findings in it, and a reader such as
+        ``pytaskwirecheck assure collect --inbox`` merges the latest of each.
+        """
         text = self.dumps() + "\n"
+        inbox = os.environ.get("PAIF_OUTPUT_DIR")
+        if inbox:
+            stamp = re.sub(r"[^0-9A-Za-z]", "", self.generated_at)
+            name = f"{self.tool.lower()}-{stamp}-{self.trace['span_id']}.paif.json"
+            _atomic_write(Path(inbox) / name, text)
         if not path or path == "-":
             print(text, end="")
             return
-        target = Path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_name(target.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(target)
+        _atomic_write(Path(path), text)
+
+
+def _atomic_write(target: Path, text: str) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(target)
 
 
 @contextlib.contextmanager

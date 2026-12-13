@@ -423,3 +423,13 @@ def test_bad_input_is_exit_2(tmp_path):
         "b",
     )
     assert proc.returncode == 2
+
+
+def test_paif_output_dir_receives_a_copy(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PAIF_OUTPUT_DIR", str(tmp_path / "inbox"))
+    doc = PaifDocument("StatGuardian", "1.0", environ={})
+    doc.add("SG.X", "low", "data_quality", "dataset:a", "m")
+    doc.write(None)
+    files = list((tmp_path / "inbox").glob("statguardian-*.paif.json"))
+    assert len(files) == 1
+    assert json.loads(files[0].read_text()) == json.loads(capsys.readouterr().out)
