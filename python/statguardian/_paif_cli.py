@@ -98,6 +98,15 @@ def add_validate_args(p: argparse.ArgumentParser) -> None:
 def _scope(
     args: argparse.Namespace, *, mode: str | None = None, offsets: Any = ()
 ) -> dict[str, Any]:
+    # Without partitions, the dataset is the slice: the family inbox keeps the
+    # latest report per tool, command and scope, so validating orders.csv must
+    # not replace the findings for payments.csv.
+    key = None
+    if not args.partition:
+        if getattr(args, "dataset_id", None):
+            key = args.dataset_id
+        elif getattr(args, "file", None):
+            key = f"dataset:{_stem(args.file)}"
     return scope_from(
         mode=args.mode or mode,
         window=args.window,
@@ -105,6 +114,7 @@ def _scope(
         allowed_lateness=args.allowed_lateness,
         partition=args.partition,
         offsets=offsets,
+        key=key,
     )
 
 

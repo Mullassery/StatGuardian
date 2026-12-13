@@ -348,6 +348,9 @@ def test_validate_paif_cli_with_pipeline_checks(tmp_path):
     assert doc["freshness"][0]["last_updated"] == "2026-12-13T12:00:00Z"
     assert doc["trace"]["trace_id"] == "4bf92f3577b34da6a3ce929d0e0e4736"
     assert doc["provenance"]["inputs"][0]["sha256"]
+    # unpartitioned: the dataset is the scope, so validating another file
+    # does not replace these findings in the family inbox
+    assert doc["scope"]["key"] == "dataset:d"
 
 
 def test_unify_cli_writes_dataset_and_paif(tmp_path):
