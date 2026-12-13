@@ -351,10 +351,32 @@ class PaifDocument:
 
 
 def _atomic_write(target: Path, text: str) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_name(target.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    tmp.replace(target)
+    """Write via a temp file and rename, so readers never see half a document.
+
+    Special files (``/dev/null``, a pipe, ``/dev/stdout``) cannot be renamed
+    over; they are written directly. Failures raise ``OSError`` naming the
+    path and the reason.
+    """
+    blocker = next((p for p in target.parents if p.exists() and not p.is_dir()), None)
+    if blocker is not None:
+        raise OSError(
+            f"could not write the PAIF report to {target}: {blocker} is a file, "
+            "not a directory. Pass an --output path inside a directory."
+        )
+    try:
+        if target.exists() and not target.is_file():
+            with target.open("w", encoding="utf-8") as handle:
+                handle.write(text)
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(target.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(target)
+    except OSError as exc:
+        raise OSError(
+            f"could not write the PAIF report to {target}: {exc.strerror or exc}. "
+            "Check that the directory exists and is writable, or pass another --output."
+        ) from exc
 
 
 @contextlib.contextmanager

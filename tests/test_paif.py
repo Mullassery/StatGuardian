@@ -433,3 +433,12 @@ def test_paif_output_dir_receives_a_copy(tmp_path, monkeypatch, capsys):
     files = list((tmp_path / "inbox").glob("statguardian-*.paif.json"))
     assert len(files) == 1
     assert json.loads(files[0].read_text()) == json.loads(capsys.readouterr().out)
+
+
+def test_write_to_dev_null_and_clear_error(tmp_path):
+    doc = PaifDocument("StatGuardian", "1.0", environ={})
+    doc.write("/dev/null")  # special files are written directly
+    blocked = tmp_path / "file"
+    blocked.write_text("x")
+    with pytest.raises(OSError, match="could not write the PAIF report to"):
+        doc.write(str(blocked / "out.json"))  # parent is a file
