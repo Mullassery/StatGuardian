@@ -10,6 +10,24 @@ actual commit messages and diffs, not invented.
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-14
+
+### Added
+- `validate` and `stream` write PAIF (`--format paif --output`), with scope flags (`--mode`,
+  `--window`, `--watermark`, `--allowed-lateness`, `--partition`), `--event-time-column` and
+  `--freshness-sla`, `--expect-rows` and `--pii-scan`. `privacy columns` and `dsr-coverage` too.
+  Part of the Data Pipeline Reliability & Quality family: findings are written as PAIF 1.0, the family's shared format, and with `PAIF_OUTPUT_DIR` set a copy goes to the family's inbox, where PyTaskWireCheck merges them.
+- New commands: `scd2` (type-2 dimension integrity), `consent` (rows against consent.v1 records
+  via PyConsent, subjects hashed) and `unify` (batch and stream merged with watermark handling,
+  dedupe, deletions and count reconciliation).
+
+### Fixed
+- A blocking violation could be deduplicated away in favour of an error-level duplicate on the
+  same column, so `validate` passed with a violated `@blocking` rule. Dedupe keeps the most
+  severe copy.
+- Unpartitioned runs are scoped by dataset, so validating one file no longer replaces another's
+  findings in the inbox. Writing PAIF to `/dev/null` or a pipe works; write errors name the path.
+
 ## [2.10.1] - 2026-12-14
 
 ### Security
