@@ -10,6 +10,11 @@ actual commit messages and diffs, not invented.
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-14
+
+### Security
+- Rust dependencies updated to patched versions in `Cargo.lock`.
+
 ## [2.10.0] - 2026-12-07
 
 ### Added

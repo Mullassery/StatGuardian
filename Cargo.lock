@@ -3538,7 +3538,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "polars",
  "pyo3",
@@ -3554,7 +3554,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-core"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3569,7 +3569,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-engine"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "anyhow",
  "log",
@@ -3600,7 +3600,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-io"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -3616,7 +3616,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-lineage"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3631,7 +3631,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-metrics"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "chrono",
  "serde",
@@ -3645,7 +3645,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-stats"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "polars",
  "rayon",
@@ -3657,7 +3657,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-stream"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "polars",
  "serde",
@@ -3672,7 +3672,7 @@ dependencies = [
 
 [[package]]
 name = "statguardian-validators"
-version = "2.10.0"
+version = "2.10.1"
 dependencies = [
  "chrono",
  "polars",
