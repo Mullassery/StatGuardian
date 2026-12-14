@@ -10,6 +10,14 @@ actual commit messages and diffs, not invented.
 
 ## [Unreleased]
 
+### Added
+- `.github/workflows/release.yml`: on a `v*` tag, builds wheels for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows, plus
+  the sdist; one abi3 wheel per platform serves Python 3.9+, installs and imports
+  them on Linux, macOS and Windows, publishes to PyPI and attaches the files to the GitHub
+  release. Publishing needs a `PYPI_API_TOKEN` secret, or a PyPI trusted publisher with the
+  repository variable `PYPI_TRUSTED_PUBLISHING=true`; without either the publish job fails
+  and says so.
+
 ## [2.11.0] - 2026-12-14
 
 ### Added
