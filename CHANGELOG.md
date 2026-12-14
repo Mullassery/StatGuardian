@@ -13,6 +13,11 @@ actual commit messages and diffs, not invented.
 ## [2.11.0] - 2026-12-14
 
 ### Added
+- `statguardian family [--json] [--inbox DIR] [--no-probe]`: which tools of the Data Pipeline
+  Reliability & Quality family are installed (versions, what each covers, and any found on
+  `PATH` that cannot run), which pipeline phases none of them covers, and each tool's newest
+  report in the findings inbox. Every PAIF report carries the same view under
+  `provenance.family` (`PAIF_FAMILY=0` leaves it out).
 - `validate` and `stream` write PAIF (`--format paif --output`), with scope flags (`--mode`,
   `--window`, `--watermark`, `--allowed-lateness`, `--partition`), `--event-time-column` and
   `--freshness-sla`, `--expect-rows` and `--pii-scan`. `privacy columns` and `dsr-coverage` too.

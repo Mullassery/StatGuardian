@@ -20,7 +20,7 @@ import argparse
 import contextlib
 import sys
 
-from . import __version__
+from . import __version__, _family
 
 
 def main() -> None:
@@ -195,8 +195,13 @@ def main() -> None:
 
     _add_pipeline_parsers(sub)
 
+    family_parser = sub.add_parser("family", help=_family.HELP)
+    _family.configure_parser(family_parser)
+
     args = parser.parse_args()
 
+    if args.command == "family":
+        sys.exit(_family.run_args(args, "StatGuardian"))
     if args.command == "check":
         _cmd_check(args)
     elif args.command == "serve":
