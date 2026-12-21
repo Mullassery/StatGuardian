@@ -1,10 +1,19 @@
 # StatGuardian
 
-[![CI](../StatGuardian/actions/workflows/ci.yml/badge.svg)](../StatGuardian/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/statguardian.svg)](https://pypi.org/project/statguardian/)
-[![Python](https://img.shields.io/pypi/pyversions/statguardian.svg)](https://pypi.org/project/statguardian/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
+<!-- badges:start -->
+[![PyPI Version](https://img.shields.io/pypi/v/statguardian?logo=pypi&logoColor=white)](https://pypi.org/project/statguardian/)
+[![PyPI Downloads](https://img.shields.io/pypi/dm/statguardian?label=downloads%2Fmonth&logo=pypi&logoColor=white)](https://pypistats.org/packages/statguardian)
+[![Python Versions](https://img.shields.io/pypi/pyversions/statguardian?logo=python&logoColor=white)](https://pypi.org/project/statguardian/)
+[![License](https://img.shields.io/github/license/Mullassery/StatGuardian)](https://github.com/Mullassery/StatGuardian/blob/main/LICENSE)
+
+[![CI](https://github.com/Mullassery/StatGuardian/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mullassery/StatGuardian/actions/workflows/ci.yml)
 [![Rust](https://img.shields.io/badge/rust-stable-orange.svg)](https://www.rust-lang.org/)
+
+[![GitHub Stars](https://img.shields.io/github/stars/Mullassery/StatGuardian?style=social)](https://github.com/Mullassery/StatGuardian/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/Mullassery/StatGuardian?style=social)](https://github.com/Mullassery/StatGuardian/forks)
+[![Last Commit](https://img.shields.io/github/last-commit/Mullassery/StatGuardian)](https://github.com/Mullassery/StatGuardian/commits/main)
+[![Open Issues](https://img.shields.io/github/issues/Mullassery/StatGuardian)](https://github.com/Mullassery/StatGuardian/issues)
+<!-- badges:end -->
 
 A Rust-native data quality engine with a declarative contract DSL for schema validation, drift detection, and anomaly detection for Pandas and Polars DataFrames.
 
