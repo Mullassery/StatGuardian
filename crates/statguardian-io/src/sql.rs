@@ -206,6 +206,12 @@ where
     for<'r> sqlx::query::Query<'r, DB, DB::Arguments>: sqlx::Execute<'r, DB>,
     DB::Arguments: sqlx::IntoArguments<DB>,
     for<'r> String: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> i64: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> i32: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> i16: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> f64: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> f32: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> bool: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
     usize: sqlx::ColumnIndex<DB::Row>,
 {
     // Import trait-only (`as _`) so the `Column` trait's methods resolve
@@ -230,10 +236,9 @@ where
 
     for row in &rows {
         for (i, _col) in col_names.iter().enumerate() {
-            // Cast every column to String for universal compatibility.
-            // Callers can cast to typed columns using Polars lazy API.
-            let val: Option<String> = row.try_get::<Option<String>, _>(i).ok().flatten();
-            columns[i].push(val);
+            // Every column becomes a String column for universal
+            // compatibility; callers cast with the Polars lazy API.
+            columns[i].push(cell_as_string::<DB>(row, i)?);
         }
     }
 
@@ -246,6 +251,70 @@ where
 
     DataFrame::new(height, series)
         .map_err(|e| sqlx::Error::Decode(Box::new(std::io::Error::other(e.to_string()))))
+}
+
+/// Reads one cell as text. Text columns are read as they are; integer,
+/// float and boolean columns are read with their own type and formatted.
+/// Any other type is an error naming the column, instead of the old
+/// behaviour of reporting it as NULL (which made contract checks pass on
+/// data they never saw).
+#[cfg(any(
+    feature = "sql-postgres",
+    feature = "sql-mysql",
+    feature = "sql-sqlite"
+))]
+fn cell_as_string<DB>(row: &DB::Row, i: usize) -> Result<Option<String>, sqlx::Error>
+where
+    DB: sqlx::Database,
+    for<'r> String: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> i64: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> i32: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> i16: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> f64: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> f32: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    for<'r> bool: sqlx::Decode<'r, DB> + sqlx::Type<DB>,
+    usize: sqlx::ColumnIndex<DB::Row>,
+{
+    use sqlx::{Column as _, Row, TypeInfo as _};
+
+    /// Ok(Some(..)) when the cell decodes as `T`, Ok(None) on a type
+    /// mismatch, and Err for any other failure (bad index, corrupt value).
+    fn attempt<'r, DB, T>(row: &'r DB::Row, i: usize) -> Result<Option<Option<String>>, sqlx::Error>
+    where
+        DB: sqlx::Database,
+        T: sqlx::Decode<'r, DB> + sqlx::Type<DB> + ToString,
+        usize: sqlx::ColumnIndex<DB::Row>,
+    {
+        match row.try_get::<Option<T>, _>(i) {
+            Ok(value) => Ok(Some(value.map(|v| v.to_string()))),
+            Err(sqlx::Error::ColumnDecode { .. }) => Ok(None),
+            Err(other) => Err(other),
+        }
+    }
+
+    let tries = [
+        attempt::<DB, String>,
+        attempt::<DB, i64>,
+        attempt::<DB, i32>,
+        attempt::<DB, i16>,
+        attempt::<DB, f64>,
+        attempt::<DB, f32>,
+        attempt::<DB, bool>,
+    ];
+    for try_decode in tries {
+        if let Some(value) = try_decode(row, i)? {
+            return Ok(value);
+        }
+    }
+    let column = &row.columns()[i];
+    Err(sqlx::Error::ColumnDecode {
+        index: format!("{:?}", column.name()),
+        source: format!(
+            "SQL type {} is not supported by the Rust reader; CAST the column to text in the query",
+            column.type_info().name()
+        )
+        .into(),
+    })
 }
 
 #[cfg(test)]
@@ -287,5 +356,36 @@ mod tests {
             }
             other => panic!("expected UnsupportedFormat, got {other:?}"),
         }
+    }
+
+    #[cfg(feature = "sql-sqlite")]
+    #[test]
+    fn numbers_and_booleans_are_read_not_reported_as_null() {
+        let df = SqlReader::read(
+            "SELECT 42 AS n, 1.5 AS x, 'a' AS s, NULL AS z, (1 = 1) AS t",
+            "sqlite://:memory:",
+        )
+        .unwrap();
+        let cell = |name: &str| {
+            df.column(name)
+                .unwrap()
+                .str()
+                .unwrap()
+                .get(0)
+                .map(str::to_string)
+        };
+        assert_eq!(cell("n").as_deref(), Some("42"));
+        assert_eq!(cell("x").as_deref(), Some("1.5"));
+        assert_eq!(cell("s").as_deref(), Some("a"));
+        assert_eq!(cell("z"), None);
+        assert_eq!(cell("t").as_deref(), Some("1"));
+    }
+
+    #[cfg(feature = "sql-sqlite")]
+    #[test]
+    fn an_unsupported_type_is_an_error_not_null() {
+        let err = SqlReader::read("SELECT x'00ff' AS raw", "sqlite://:memory:").unwrap_err();
+        let msg = err.to_string();
+        assert!(msg.contains("raw") && msg.contains("CAST"), "{msg}");
     }
 }
