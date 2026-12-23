@@ -71,6 +71,21 @@ StatGuardian validates data at runtime against versionable contracts written in 
 
 StatGuardian is in active development. Core features (schema validation, quality rules, drift, anomaly detection, multi-backend DataFrame support) are implemented. Streaming validation (StreamGuard) and additional integrations are documented under development paths; see [docs/ROADMAP_HONEST.md](docs/ROADMAP_HONEST.md) for known limitations and planned work.
 
+## What is tested
+
+**Well**: automated tests run the real code, including failures, against the real database or service it needs. **Partly**: only some paths are tested, or a local stand-in replaces the outside service. **No**: no automated test runs it. Try anything not marked **Well** with your own setup before you rely on it.
+
+| Area | Tested | How | Not tested |
+|---|---|---|---|
+| Contracts, checks, drift, outliers | **Well** | 153 Rust tests, and Python tests with known answers | Very large tables |
+| Pandas and Polars | **Well** | Python tests | No known gap |
+| Consent and privacy contracts | **Well** | Python tests | No known gap |
+| Lineage from SQL | **Partly** | Rust and Python tests | Unusual SQL |
+| HTTP service | **Partly** | Python tests | Heavy use; needs the API extra |
+| Databases, Delta Lake, Iceberg, cloud files | **No** | Only small parts | Real tables. The extra `sql-redshift` cannot be installed |
+
+Last checked: 2026-12-23.
+
 ## Installation
 
 ### From PyPI
