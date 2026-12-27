@@ -1,6 +1,6 @@
 # Project status
 
-**Version:** 2.8.2 · **Updated:** 2026-12-07
+**Version:** 2.11.0 (PyPI has 2.10.1) · **Updated:** 2026-12-27
 
 ## Working today
 
@@ -20,10 +20,10 @@
 
 | Gap | Impact | Status |
 |---|---|---|
-| PyPI 2.8.0 publishes only a macOS arm64 wheel | Linux/Windows/Intel users must build from source | Open |
+| PyPI has only a macOS arm64 wheel and an sdist (2.10.1) | Linux/Windows/Intel users must build from source | Open |
 | GitHub releases stop at v2.5.0 (tags at v2.6.0) | No release feed for 2.6–2.8 | Open |
-| PyPI license metadata is `None` | License scanners/trust signals | Open |
-| No publish workflow | Releases are manual | Open |
+| PyPI license metadata | License scanners/trust signals | Resolved (`Apache-2.0`) |
+| Publish workflow | `release.yml` builds wheels for Linux, macOS and Windows; none but macOS arm64 has reached PyPI yet | Partial |
 | CI tests Python 3.10–3.12 only | 3.9 declared but untested in CI | Open |
 | Classifier says "Production/Stable" while the README says active development | Expectation mismatch | Reconcile |
 | No docs portal / Data Docs | Discovery/onboarding | Mitigated by [docs index](README.md) |

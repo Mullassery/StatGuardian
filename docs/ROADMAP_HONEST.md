@@ -1,7 +1,7 @@
 # statguardian — Honest Roadmap
 
 **Last audited:** 2026-09-21
-**Current version:** 2.6.0 (`Cargo.toml`, `pyproject.toml`)
+**Current version:** 2.11.0 (`Cargo.toml`, `pyproject.toml`)
 
 This document was previously stale (last substantively updated at v1.0.0 /
 July 2026) and, in several places, described features as "not implemented"
