@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
 description = "Data ingestion (Parquet, CSV, JSON, Arrow, Avro, Delta Lake, Iceberg, S3, GCS, Azure, SQL)"
 
 [dev-dependencies]
