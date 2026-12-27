@@ -94,7 +94,7 @@ Last checked: 2026-12-23.
 pip install statguardian
 ```
 
-> **Platform note (2.8.2):** PyPI publishes a macOS arm64 wheel plus an sdist.
+> **Platform note:** PyPI publishes a macOS arm64 wheel plus an sdist.
 > On Linux x86_64, Windows, or macOS Intel, build from source (below) until
 > wheels are published for those platforms. See [Install](docs/INSTALL.md).
 
