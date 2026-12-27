@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "airflow-statguardian"
+authors = [{ name = "Georgi Mammen Mullassery", email = "mullassery@gmail.com" }]
 version = "0.1.0"
 description = "Apache Airflow operator for StatGuardian data-quality contracts"
 requires-python = ">=3.9"
@@ -14,6 +15,7 @@ dependencies = [
 ]
 
 [project.urls]
+Issues = "https://github.com/Mullassery/StatGuardian/issues"
 Homepage = "https://github.com/Mullassery/StatGuardian"
 Repository = "https://github.com/Mullassery/StatGuardian"
 
